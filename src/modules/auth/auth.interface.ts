@@ -3,3 +3,9 @@ export interface ISignupPayload {
     email: string;
     password: string;
 }
+
+
+export interface ILoginPayload {
+    email: string;
+    password: string;
+}
