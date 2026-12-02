@@ -244,7 +244,7 @@ The backend API is deployed on Vercel.
 
 ## Interview Video
 
-**Video Link:** [Add your Google Drive or YouTube Unlisted link here]
+**Video Link:** [https://drive.google.com/file/d/1qxQpQPCH9Bx_CcRJy3MIYblfmYbakC8l/view?usp=sharing]
 
 ## Author
 
