@@ -48,7 +48,6 @@ const loginUser = async (payload: ILoginPayload) => {
 
     const user = result.rows[0];
 
-    // Compare password
     const isPasswordMatched = await bcrypt.compare(
         password,
         user.password

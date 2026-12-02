@@ -1,13 +1,13 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import { eventService } from "./event.service";
 
 const createEventController = async (
     req: Request,
-    res: Response
+    res: Response,
+    next: NextFunction
 ) => {
     try {
         const organizerId = req.user!.id;
-
         const result = await eventService.createEvent(req.body, organizerId);
 
         res.status(201).json({
@@ -17,16 +17,14 @@ const createEventController = async (
         });
 
     } catch (error: any) {
-        res.status(400).json({
-            success: false,
-            message: error.message
-        });
+       next(error)
     }
 };
 
 export const getAllEventsController = async (
     req: Request,
-    res: Response
+    res: Response,
+    next: NextFunction
 ) => {
     try {
         const search = req.query.search as string | undefined;
@@ -42,16 +40,14 @@ export const getAllEventsController = async (
         });
 
     } catch (error: any) {
-        res.status(500).json({
-            success: false,
-            message: error.message
-        });
+        next(error)
     }
 };
 
 const getSingleEventController = async (
     req: Request,
-    res: Response
+    res: Response,
+    next: NextFunction
 ) => {
     try {
         const id = Number(req.params.id);
@@ -72,16 +68,14 @@ const getSingleEventController = async (
         });
 
     } catch (error: any) {
-        res.status(404).json({
-            success: false,
-            message: error.message
-        });
+       next(error)
     }
 };
 
 const updateEventController = async (
     req: Request,
-    res: Response
+    res: Response,
+    next: NextFunction
 ) => {
     try {
         const id = Number(req.params.id);
@@ -107,16 +101,14 @@ const updateEventController = async (
         });
 
     } catch (error: any) {
-        res.status(400).json({
-            success: false,
-            message: error.message
-        });
+       next(error)
     }
 };
 
 const deleteEventController = async (
     req: Request,
-    res: Response
+    res: Response,
+    next: NextFunction
 ) => {
     try {
         const id = Number(req.params.id);
@@ -138,10 +130,7 @@ const deleteEventController = async (
         });
 
     } catch (error: any) {
-        res.status(400).json({
-            success: false,
-            message: error.message
-        });
+        next(error)
     }
 };
 

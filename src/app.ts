@@ -1,7 +1,9 @@
-import express from "express";
+import express, { NextFunction, Request, Response } from "express";
 import cors from "cors"
 import authRouter from "./modules/auth/auth.route";
 import eventRouter from "./modules/event/event.route";
+import bookingRouter from './modules/booking/booking.route';
+import errorMiddleware from "./middleware/error.middleware";
 
 const app = express();
 
@@ -10,5 +12,15 @@ app.use(cors());
 
 app.use("/api/v1/auth",  authRouter);
 app.use("/api/v1/events", eventRouter);
+app.use("/api/v1/bookings", bookingRouter);
+
+
+app.use((req: Request, res: Response, next: NextFunction) => {
+    res.status(404).json({
+        success: false,
+        message: `Route not found: ${req.originalUrl}`
+    });
+});
+app.use(errorMiddleware);
 
 export default app;

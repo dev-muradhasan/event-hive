@@ -1,9 +1,10 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import { authService } from "./auth.service";
 
 export const signupController = async (
     req: Request,
-    res: Response
+    res: Response,
+    next: NextFunction
 ) => {
     try {
         const result = await authService.signupUser(req.body);
@@ -14,16 +15,14 @@ export const signupController = async (
             data: result,
         });
     } catch (error: any) {
-        res.status(400).json({
-            success: false,
-            message: error.message,
-        });
+        next(error)
     }
 };
 
 const loginController = async (
     req: Request,
-    res: Response
+    res: Response,
+    next: NextFunction
 ) => {
     try {
         const result = await authService.loginUser(req.body);
@@ -34,10 +33,7 @@ const loginController = async (
             data: result,
         });
     } catch (error: any) {
-        res.status(401).json({
-            success: false,
-            message: error.message,
-        });
+       next(error)
     }
 };
 
