@@ -1,4 +1,5 @@
 import { pool } from "../../config/db";
+import AppError from "../../utils/appError";
 import { IEventPayload } from "./event.interface";
 
 const createEvent = async (
@@ -25,7 +26,7 @@ const createEvent = async (
     );
 
     if (existingEvent.rows.length > 0) {
-        throw new Error("You have already created this event");
+        throw new AppError(409, "You have already created this event");
     }
 
     const result = await pool.query(
@@ -98,10 +99,29 @@ const getSingleEvent = async (id: number) => {
     );
 
     if (result.rows.length === 0) {
-        throw new Error("Event not found");
+        throw new AppError(404, "Event not found");
     }
 
-    return result.rows[0];
+    const event = result.rows[0];
+
+    const {
+        organizer_name,
+        organizer_email,
+        created_at,
+        updated_at,
+        ...eventData
+    } = event;
+
+    return {
+        ...eventData,
+        organizer: {
+            id: event.organizer_id,
+            name: organizer_name,
+            email: organizer_email
+        },
+        created_at,
+        updated_at
+    };
 };
 
 const updateEvent = async (
@@ -115,13 +135,13 @@ const updateEvent = async (
     );
 
     if (eventResult.rows.length === 0) {
-        throw new Error("Event not found");
+        throw new AppError(404, "Event not found");
     }
 
     const event = eventResult.rows[0];
 
     if (event.organizer_id !== organizerId) {
-        throw new Error("You are not allowed to update this event");
+        throw new AppError(403,"You are not allowed to update this event");
     }
 
     const {
@@ -140,7 +160,7 @@ const updateEvent = async (
         const soldTickets = event.total_seats - event.available_seats;
 
         if (total_seats < soldTickets) {
-            throw new Error("Total seats cannot be less than sold tickets");
+            throw new AppError(400,"Total seats cannot be less than sold tickets");
         }
 
         availableSeats = total_seats - soldTickets;
@@ -178,20 +198,25 @@ const updateEvent = async (
     return result.rows[0];
 };
 
-const deleteEvent = async (id: number, organizerId: number) => {
+
+const deleteEvent = async (
+    eventId: number,
+    organizerId: number
+) => {
+    // Check event exists
     const eventResult = await pool.query(
         `SELECT * FROM events WHERE id = $1`,
-        [id]
+        [eventId]
     );
 
     if (eventResult.rows.length === 0) {
-        throw new Error("Event not found");
+        throw new AppError(404, "Event not found");
     }
 
     const event = eventResult.rows[0];
 
     if (event.organizer_id !== organizerId) {
-        throw new Error("You are not allowed to delete this event");
+        throw new AppError(403, "You are not allowed to delete this event");
     }
 
     const bookingResult = await pool.query(
@@ -199,21 +224,23 @@ const deleteEvent = async (id: number, organizerId: number) => {
         SELECT id FROM bookings
         WHERE event_id = $1 AND status = 'confirmed'
         `,
-        [id]
+        [eventId]
     );
 
     if (bookingResult.rows.length > 0) {
-        throw new Error("Cannot delete event with confirmed bookings");
+        throw new AppError(
+            409,
+            "Cannot delete event with confirmed bookings"
+        );
     }
 
-    await pool.query(
-        `DELETE FROM events WHERE id = $1`,
-        [id]
+    const result = await pool.query(
+        `DELETE FROM events WHERE id = $1 RETURNING *`,
+        [eventId]
     );
 
-    return null;
+    return result.rows[0];
 };
-
 
 
 export const eventService = {

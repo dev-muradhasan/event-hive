@@ -1,4 +1,5 @@
 import { pool } from "../../config/db";
+import AppError from "../../utils/appError";
 import { IBookingPayload } from "./booking.interface";
 
 const createBooking = async (
@@ -13,21 +14,21 @@ const createBooking = async (
     );
 
     if (eventResult.rows.length === 0) {
-        throw new Error("Event not found");
+        throw new AppError(404,"Event not found");
     }
 
     const event = eventResult.rows[0];
 
     if (new Date(event.date) <= new Date()) {
-        throw new Error("This event has already passed");
+        throw new AppError(400,"This event has already passed");
     }
 
     if (event.organizer_id === attendeeId) {
-        throw new Error("You cannot book your own event");
+        throw new AppError(403,"You cannot book your own event");
     }
 
     if (tickets_booked > event.available_seats) {
-        throw new Error("Not enough seats available");
+        throw new AppError(400, "Not enough seats available");
     }
 
     const totalPrice = tickets_booked * Number(event.price);
@@ -65,11 +66,15 @@ const getMyBookings = async (attendeeId: number) => {
     const result = await pool.query(
         `
         SELECT
-            bookings.*,
+            bookings.id,
+            bookings.tickets_booked,
+            bookings.total_price,
+            bookings.status,
+            bookings.created_at,
+            events.id AS event_id,
             events.title AS event_title,
             events.date AS event_date,
-            events.location AS event_location,
-            events.category AS event_category
+            events.location AS event_location
         FROM bookings
         JOIN events ON bookings.event_id = events.id
         WHERE bookings.attendee_id = $1
@@ -78,7 +83,19 @@ const getMyBookings = async (attendeeId: number) => {
         [attendeeId]
     );
 
-    return result.rows;
+    return result.rows.map((booking) => ({
+        id: booking.id,
+        event: {
+            id: booking.event_id,
+            title: booking.event_title,
+            date: booking.event_date,
+            location: booking.event_location
+        },
+        tickets_booked: booking.tickets_booked,
+        total_price: booking.total_price,
+        status: booking.status,
+        created_at: booking.created_at
+    }));
 };
 
 
@@ -92,17 +109,17 @@ const cancelBooking = async (
     );
 
     if (bookingResult.rows.length === 0) {
-        throw new Error("Booking not found");
+        throw new AppError(404,"Booking not found");
     }
 
     const booking = bookingResult.rows[0];
 
     if (booking.attendee_id !== attendeeId) {
-        throw new Error("You are not allowed to cancel this booking");
+        throw new AppError(403,"You are not allowed to cancel this booking");
     }
 
     if (booking.status === "cancelled") {
-        throw new Error("Booking is already cancelled");
+        throw new AppError(409,"Booking is already cancelled");
     }
 
     const eventResult = await pool.query(
@@ -113,7 +130,7 @@ const cancelBooking = async (
     const event = eventResult.rows[0];
 
     if (new Date(event.date) <= new Date()) {
-        throw new Error("Cannot cancel booking after event has passed");
+        throw new AppError(400,"Cannot cancel booking after event has passed");
     }
 
     const result = await pool.query(

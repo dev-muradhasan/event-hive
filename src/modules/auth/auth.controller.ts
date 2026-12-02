@@ -1,7 +1,10 @@
 import { NextFunction, Request, Response } from "express";
 import { authService } from "./auth.service";
+import { ISignupPayload } from "./auth.interface";
+import bcrypt from "bcryptjs";
+import { pool } from "../../config/db";
 
-export const signupController = async (
+const signupController = async (
     req: Request,
     res: Response,
     next: NextFunction
@@ -12,10 +15,10 @@ export const signupController = async (
         res.status(201).json({
             success: true,
             message: "User registered successfully",
-            data: result,
+            data: result
         });
-    } catch (error: any) {
-        next(error)
+    } catch (error) {
+        next(error);
     }
 };
 
